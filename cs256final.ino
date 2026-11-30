@@ -1,13 +1,15 @@
 #include <SSD1306Wire.h>
 #include "Adafruit_NeoPixel.h"
+#include <tdr_table.h>
 SSD1306Wire lcd(0x3c, SDA, SCL);
 
 #define TRIG 5
 #define ECHO 16
 
-#define BUTTON 0 // button to change selected module
-#define STRIKE_BUTTON 35 // button to simulate getting a strike
-#define BUTTON_DEBOUNCE_TIME 500 // in ms
+#define BUTTON0 34 // primary extra button for modules
+#define BUTTON1 0 // button to change selected module
+#define BUTTON2 35 // secondary extra button for modules
+#define BUTTON_DEBOUNCE_TIME 100 // in ms
 
 #define ZONE_SELECTION_TIME 4000 // time to select a zone, in ms
 
@@ -20,6 +22,16 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 
 #define TIME 300000 // amount of time for timer, in ms
 #define TOTAL_STRIKES 3 // how many strikes is a loss
+
+#define TEMP_POWER 2
+#define TEMP_INPUT A10
+
+enum class tempUnit {
+  Delisle,
+  Romer,
+  Rankine,
+  Reaumur
+};
 
 Adafruit_NeoPixel ring = Adafruit_NeoPixel(16, RING_PIN, NEO_GRB + NEO_KHZ800); // 16 LEDs
 
@@ -37,9 +49,9 @@ unsigned long gameTimeUntilLastStrike = 0;
 int strikes = 0;
 
 void setup() {
-  pinMode(BUTTON, INPUT_PULLUP);
-  pinMode(STRIKE_BUTTON, INPUT_PULLUP);
-
+  pinMode(BUTTON0, INPUT_PULLUP); // set up button0
+  pinMode(BUTTON1, INPUT_PULLUP); // set up button1
+  pinMode(BUTTON2, INPUT_PULLUP); // set up button2
   pinMode(TRIG, OUTPUT); // set up distance sensor pins
   pinMode(ECHO, INPUT);
   digitalWrite(TRIG, LOW);
@@ -67,6 +79,13 @@ void setup() {
     }
   }
 }
+
+//Start of modules, all variables declared here should be needed for all modules
+tempUnit temp_unit = (tempUnit)random(4);
+
+int button_timeouts[] = {0, 0, 0};
+int prevs[] = {0, 0, 0};
+int currs[] = {0, 0, 0};
 
 // maybe redo readDistance() as non-blocking?
 
@@ -158,6 +177,83 @@ float getTimerFactor(){
   }
 }
 
+bool temp_check = false;
+bool temp_module_completed = false;
+
+int temp_timeout = 0;
+int temp_delay = 500;
+int temp_lower_bound = 25;
+int temp_upper_bound = 30;
+
+#define K 10
+// Return analog voltage in millivolt
+double readMillivolt() {
+  digitalWrite(TEMP_POWER, HIGH); // power on
+  delay(1); // delay slightly for voltage to stablize
+  double avg = 0.0;
+  for(byte i=0;i<K;i++) {
+    avg += analogReadMilliVolts(TEMP_INPUT); // read K times and take average
+  }
+  digitalWrite(TEMP_POWER, LOW); // power off
+  return avg/K;
+}
+
+unsigned long getTDR() {
+  double mv = readMillivolt();
+  //Vcc = 3.3V, Vout = mv, R1 = 100K, R2 = TDR
+  long R2 = 100000/(3.3/(mv/1000)-1);
+  return R2;
+}
+
+double getTemperature(unsigned long tdr) {
+  int upperBound = NUMBER_TABLE_ELEMENTS-1;
+  int lowerBound = 0;
+  while(upperBound >= lowerBound){
+    int middle = (lowerBound + upperBound) / 2;
+    if(tdr_table[middle][0] == tdr){
+      return tdr_table[middle][1];
+    }
+    if(tdr_table[middle][0] < tdr){
+      lowerBound = middle+1;
+    }
+    else{
+      upperBound = middle-1;
+    }
+  }
+
+  double interp = (double)(tdr - tdr_table[upperBound][0]) * 
+    (double)(tdr_table[lowerBound][1] - tdr_table[upperBound][1]) /
+    (double)(tdr_table[lowerBound][0] - tdr_table[upperBound][0]) +
+    tdr_table[upperBound][1];
+  return interp;
+}
+
+void runTempModule(){
+  if(millis() > temp_timeout){
+    // display temperature value  
+    unsigned long tdr = getTDR();
+    String text = "Temp: ";
+    double temp = getTemperature(tdr);
+    text += temp;
+    text += "°C";
+    lcd.drawString(0, 20, text); //put this wherever it fits into the overall screen
+                                 // the buffer isn't cleared, so this will add it onto the rest of the screen
+    if(temp_check && !temp_module_completed) {
+      if(temp > temp_lower_bound && temp < temp_upper_bound){
+        //lcd.drawString(0, 50, "Module Complete");
+        //do module completed things here
+        temp_module_completed = true;
+      }
+      else{
+        //lcd.drawString(0, 50, "Module Failed");
+        //do module failed things here
+      }
+    }
+
+    temp_timeout = millis() + temp_delay;
+  }
+}
+
 int prevZone = 0;
 unsigned long timeEnteredZone = 0;
 bool zoneSelected = false;
@@ -168,6 +264,9 @@ unsigned long timeEnteredChord = 0;
 bool chordSelected = false;
 
 void loop() {
+  currs[0] = digitalRead(BUTTON0);
+  currs[1] = digitalRead(BUTTON1);
+  currs[2] = digitalRead(BUTTON2);
   // Serial.println(getTimer());
   unsigned long gameTime = getTimer(); // in ms
   lcd.clear();
@@ -175,22 +274,25 @@ void loop() {
     lcd.drawString(0, 0, "You lost!");
     ring.clear();
   }else{
+    if(prevs[1] == 1 && currs[1] == 0 && millis() > button_timeouts[1]) {
+      temp_check = true; //should only happen if the input mode for this module is active
+      button_timeouts[1] = millis() + BUTTON_DEBOUNCE_TIME;
+      timeEnteredZone = millis();
+      timeEnteredChord = millis();
+      distanceModuleSelected = !distanceModuleSelected;
+    }
     unsigned long gameTimeLeft = TIME - gameTime;
     int minsLeft = gameTimeLeft / 60000;
     int secsOnTimer = (gameTimeLeft / 1000) % 60;
     String text = secsOnTimer < 10 ? ":0" : ":";
     lcd.drawString(80, 40, minsLeft + text + secsOnTimer);
-    
-    if(digitalRead(BUTTON) == LOW && millis() >= lastButtonTime + BUTTON_DEBOUNCE_TIME){
-      lastButtonTime = millis();
-      timeEnteredZone = millis();
-      timeEnteredChord = millis();
-      distanceModuleSelected = !distanceModuleSelected;
-    }
 
     ring.clear();
     int i = (int)(millis() / (float)RING_TIME) % 15;
     ring.setPixelColor(i + 1, ringColors[i]);
+    ring.show();
+
+    //probably call runTempModule() here if ready, but that system isn't set up yet
 
     if(distanceModuleSelected){
       if(zoneSelected){
@@ -241,7 +343,8 @@ void loop() {
       }
     }
 
-    if(digitalRead(STRIKE_BUTTON) == LOW && millis() >= lastStrikeButtonTime + BUTTON_DEBOUNCE_TIME){
+    //BUTTON2 is simulated strike
+    if(digitalRead(BUTTON2) == LOW && millis() >= lastStrikeButtonTime + BUTTON_DEBOUNCE_TIME){
       gameTimeUntilLastStrike = getTimer();
       lastStrikeButtonTime = millis();
       lastStrikeTime = millis();
@@ -250,4 +353,7 @@ void loop() {
   }
   lcd.display();
   ring.show();
+  prevs[0] = currs[0];
+  prevs[1] = currs[1];
+  prevs[2] = currs[2];
 }
