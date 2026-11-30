@@ -6,6 +6,7 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 #define ECHO 16
 
 #define BUTTON 0 // button to change selected module
+#define STRIKE_BUTTON 35 // button to simulate getting a strike
 #define BUTTON_DEBOUNCE_TIME 500 // in ms
 
 #define ZONE_SELECTION_TIME 4000 // time to select a zone, in ms
@@ -17,6 +18,9 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 #define NUM_TOUCH_PINS 8
 #define CHORD_SELECTION_TIME 4000 // time to select chord, in ms
 
+#define TIME 300000 // amount of time for timer, in ms
+#define TOTAL_STRIKES 3 // how many strikes is a loss
+
 Adafruit_NeoPixel ring = Adafruit_NeoPixel(16, RING_PIN, NEO_GRB + NEO_KHZ800); // 16 LEDs
 
 int ringColors[15];
@@ -26,9 +30,16 @@ const int touchPins[] = {T0, T3, T4, T5, T6, T7, T8, T9};
 String prevChord = "";
 
 unsigned long lastButtonTime = 0;
+unsigned long lastStrikeButtonTime = 0;
+
+unsigned long lastStrikeTime = 0;
+unsigned long gameTimeUntilLastStrike = 0;
+int strikes = 0;
 
 void setup() {
-  pinMode(BUTTON, INPUT_PULLUP); // set up button
+  pinMode(BUTTON, INPUT_PULLUP);
+  pinMode(STRIKE_BUTTON, INPUT_PULLUP);
+
   pinMode(TRIG, OUTPUT); // set up distance sensor pins
   pinMode(ECHO, INPUT);
   digitalWrite(TRIG, LOW);
@@ -132,6 +143,21 @@ int getDistZone(float dist){ // average of last few medians, returns distance zo
   return (int)(getAverage(distq2, DISTQ2LEN) / 10);
 }
 
+unsigned long getTimer(){ // returns amount of game time elapsed, in ms
+  return gameTimeUntilLastStrike + (unsigned long)((millis() - lastStrikeTime) * getTimerFactor());
+}
+
+float getTimerFactor(){
+  switch(strikes){
+    case 1:
+      return 1.5f;
+    case 2:
+      return 2.0f;
+    default:
+      return 1.0f;
+  }
+}
+
 int prevZone = 0;
 unsigned long timeEnteredZone = 0;
 bool zoneSelected = false;
@@ -142,72 +168,86 @@ unsigned long timeEnteredChord = 0;
 bool chordSelected = false;
 
 void loop() {
-  if(digitalRead(BUTTON) == LOW && millis() >= lastButtonTime + BUTTON_DEBOUNCE_TIME){
-    lastButtonTime = millis();
-    timeEnteredZone = millis();
-    timeEnteredChord = millis();
-    distanceModuleSelected = !distanceModuleSelected;
-  }
-
-  ring.clear();
-  int i = (int)(millis() / (float)RING_TIME) % 15;
-  ring.setPixelColor(i + 1, ringColors[i]);
-  ring.show();
-
-  if(distanceModuleSelected){
-    if(zoneSelected){
-      lcd.clear();
-      String text = "Selected zone: ";
-      text += prevZone;
-      lcd.drawString(0, 0, text);
-      lcd.display();
-    }else{
-      float rawDist = readDistance();
-      int zone = getDistZone(rawDist);
-      zone = max(0, min(zone, 5)); // clamp between 0 and 5, inclusive
-      if(zone != prevZone){
-        timeEnteredZone = millis();
-      }else if(millis() - timeEnteredZone >= ZONE_SELECTION_TIME){
-        zoneSelected = true;
-        return;
-      }
-      prevZone = zone;
-      lcd.clear();
-      String text = "Zone: ";
-      text += zone;
-      lcd.drawString(0, 0, text);
-      text = "Raw: ";
-      text += rawDist;
-      lcd.drawString(0, 20, text);
-      lcd.drawProgressBar(0, 40, 100, 20, (int)(100.0f * (millis() - timeEnteredZone) / ZONE_SELECTION_TIME));
-      lcd.display();
-    }
+  // Serial.println(getTimer());
+  unsigned long gameTime = getTimer(); // in ms
+  lcd.clear();
+  if(strikes == TOTAL_STRIKES || gameTime >= TIME){
+    lcd.drawString(0, 0, "You lost!");
+    ring.clear();
   }else{
-    if(chordSelected){
-      lcd.clear();
-      lcd.drawString(0, 0, "Selected chord:");
-      lcd.drawString(0, 20, prevChord);
-      lcd.display();
+    unsigned long gameTimeLeft = TIME - gameTime;
+    int minsLeft = gameTimeLeft / 60000;
+    int secsOnTimer = (gameTimeLeft / 1000) % 60;
+    String text = secsOnTimer < 10 ? ":0" : ":";
+    lcd.drawString(80, 40, minsLeft + text + secsOnTimer);
+    
+    if(digitalRead(BUTTON) == LOW && millis() >= lastButtonTime + BUTTON_DEBOUNCE_TIME){
+      lastButtonTime = millis();
+      timeEnteredZone = millis();
+      timeEnteredChord = millis();
+      distanceModuleSelected = !distanceModuleSelected;
+    }
+
+    ring.clear();
+    int i = (int)(millis() / (float)RING_TIME) % 15;
+    ring.setPixelColor(i + 1, ringColors[i]);
+
+    if(distanceModuleSelected){
+      if(zoneSelected){
+        String text = "Selected zone: ";
+        text += prevZone;
+        lcd.drawString(0, 0, text);
+      }else{
+        float rawDist = readDistance();
+        int zone = getDistZone(rawDist);
+        zone = max(0, min(zone, 5)); // clamp between 0 and 5, inclusive
+        if(zone != prevZone){
+          timeEnteredZone = millis();
+        }else if(millis() - timeEnteredZone >= ZONE_SELECTION_TIME){
+          zoneSelected = true;
+          return;
+        }
+        prevZone = zone;
+        String text = "Zone: ";
+        text += zone;
+        lcd.drawString(0, 0, text);
+        text = "Raw: ";
+        text += rawDist;
+        lcd.drawString(0, 20, text);
+        lcd.drawProgressBar(0, 40, 100, 20, (int)(100.0f * (millis() - timeEnteredZone) / ZONE_SELECTION_TIME));
+      }
     }else{
-      lcd.clear();
-      String chord = "";
-      for(int j = 0; j < NUM_TOUCH_PINS; j++){
-        if(touchRead(touchPins[j]) < TOUCH_THRESHOLD){
-          chord += j;
+      if(chordSelected){
+        lcd.drawString(0, 0, "Selected chord:");
+        lcd.drawString(0, 20, prevChord);
+      }else{
+        String chord = "";
+        for(int j = 0; j < NUM_TOUCH_PINS; j++){
+          if(touchRead(touchPins[j]) < TOUCH_THRESHOLD){
+            chord += j;
+          }
+        }
+        if(!chord.equals(prevChord)){
+          timeEnteredChord = millis();
+        }else if(!chord.equals("") && millis() - timeEnteredChord >= CHORD_SELECTION_TIME){
+          chordSelected = true;
+          return;
+        }
+        prevChord = chord;
+        lcd.drawString(0, 0, chord);
+        if(!chord.equals("")){
+          lcd.drawProgressBar(0, 40, 100, 20, (int)(100.0f * (millis() - timeEnteredChord) / CHORD_SELECTION_TIME));
         }
       }
-      if(!chord.equals(prevChord)){
-        timeEnteredChord = millis();
-      }else if(!chord.equals("") && millis() - timeEnteredChord >= CHORD_SELECTION_TIME){
-        chordSelected = true;
-        return;
-      }
-      prevChord = chord;
-      lcd.drawString(0, 0, chord);
-      if(!chord.equals("")){
-        lcd.drawProgressBar(0, 40, 100, 20, (int)(100.0f * (millis() - timeEnteredChord) / CHORD_SELECTION_TIME));
-      }
-      lcd.display();
+    }
+
+    if(digitalRead(STRIKE_BUTTON) == LOW && millis() >= lastStrikeButtonTime + BUTTON_DEBOUNCE_TIME){
+      gameTimeUntilLastStrike = getTimer();
+      lastStrikeButtonTime = millis();
+      lastStrikeTime = millis();
+      strikes++;
     }
   }
+  lcd.display();
+  ring.show();
 }
