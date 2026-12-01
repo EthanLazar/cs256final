@@ -33,6 +33,15 @@ enum class tempUnit {
   Reaumur
 };
 
+enum class module {
+  module1,
+  module2,
+  module3,
+  module4,
+  module5,
+  module6
+};
+
 Adafruit_NeoPixel ring = Adafruit_NeoPixel(16, RING_PIN, NEO_GRB + NEO_KHZ800); // 16 LEDs
 
 int ringColors[15];
@@ -47,6 +56,8 @@ unsigned long lastStrikeButtonTime = 0;
 unsigned long lastStrikeTime = 0;
 unsigned long gameTimeUntilLastStrike = 0;
 int strikes = 0;
+
+module activeModule = (module)0;
 
 void setup() {
   pinMode(BUTTON0, INPUT_PULLUP); // set up button0
@@ -279,7 +290,7 @@ void loop() {
       button_timeouts[1] = millis() + BUTTON_DEBOUNCE_TIME;
       timeEnteredZone = millis();
       timeEnteredChord = millis();
-      distanceModuleSelected = !distanceModuleSelected;
+      activeModule = (module)(((int)activeModule + 1)%6);
     }
     unsigned long gameTimeLeft = TIME - gameTime;
     int minsLeft = gameTimeLeft / 60000;
@@ -294,7 +305,7 @@ void loop() {
 
     //probably call runTempModule() here if ready, but that system isn't set up yet
 
-    if(distanceModuleSelected){
+    if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
       if(zoneSelected){
         String text = "Selected zone: ";
         text += prevZone;
@@ -318,7 +329,7 @@ void loop() {
         lcd.drawString(0, 20, text);
         lcd.drawProgressBar(0, 40, 100, 20, (int)(100.0f * (millis() - timeEnteredZone) / ZONE_SELECTION_TIME));
       }
-    }else{
+    }else if(activeModule == module::module4) {
       if(chordSelected){
         lcd.drawString(0, 0, "Selected chord:");
         lcd.drawString(0, 20, prevChord);
