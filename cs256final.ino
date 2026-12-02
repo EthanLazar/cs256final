@@ -89,6 +89,119 @@ void setup() {
         ringColors[i] = 0x0000FF;
     }
   }
+
+  setupDistanceModule();
+}
+
+int correctZone;
+String zoneHints[6];
+
+void setupDistanceModule(){
+  correctZone = random(6);
+  for(int i = 0; i < 6; i++){
+    zoneHints[i] = "";
+  }
+  bool correctZoneInFirstThree = correctZone <= 2;
+  zoneHints[random(6)] = correctZoneInFirstThree ? "SHORT" : "SHORTER";
+  for(int targetZone = correctZoneInFirstThree ? 2 : 3; 0 <= targetZone && targetZone <= 5; targetZone += correctZoneInFirstThree ? -1 : 1){ // target a zone to be eliminated from possibility
+    if(targetZone == correctZone){
+      continue;
+    }
+    if(targetZone == 0 && randomChance(1, 2)){
+      zoneHints[getRandomEmptyIndex(zoneHints, 6)] = "FUR";
+    }else if(targetZone == 5 && randomChance(1, 2)){
+      zoneHints[getRandomEmptyIndex(zoneHints, 6)] = "FAR";
+    }else{
+      bool freeSpaces[3] = {false, false, false}; // are target index and adjacent indices empty
+      int numFreeSpaces = 0;
+      if(zoneHints[targetZone].equals("")){
+        freeSpaces[1] = true;
+        numFreeSpaces++;
+      }
+      if(targetZone != 0 && zoneHints[targetZone - 1].equals("")){
+        freeSpaces[0] = true;
+        numFreeSpaces++;
+      }
+      if(targetZone != 5 && zoneHints[targetZone + 1].equals("")){
+        freeSpaces[2] = true;
+        numFreeSpaces++;
+      }
+      if(numFreeSpaces == 0){
+        if(targetZone == 0){
+          zoneHints[getRandomEmptyIndex(zoneHints, 6)] = "FUR";
+        }else if(targetZone == 5){
+          zoneHints[getRandomEmptyIndex(zoneHints, 6)] = "FAR";
+        }else{
+          setupDistanceModule(); // fully restart setup, should not ever happen but who knows
+          return;
+        }
+      }else{
+        int roll = random(numFreeSpaces);
+        int i = -1;
+        while(roll >= 0){
+          i++;
+          if(freeSpaces[i]){
+            roll--;
+          }
+        }
+        switch(i){
+          case 0:
+            zoneHints[targetZone - 1] = "FURTHER";
+            break;
+          case 1:
+            zoneHints[targetZone] = "JACKPOT";
+            break;
+          case 2:
+            zoneHints[targetZone + 1] = "FARTHER";
+            break;
+        }
+      }
+    }
+  }
+  for(int i = 0; i < 6; i++){ // fill nonessential hint slots with random hints that do not matter
+    if(!zoneHints[i].equals("")){
+      continue;
+    }
+    if(i != 5 && zoneHints[i + 1].equals("") && randomChance(4, 5)){
+      int offset = random(2);
+      zoneHints[i + offset] = offset == 0 ? "LONGER" : "LONG";
+      zoneHints[i + 1 - offset] = randomChance(3, 5) ? ((String[]){"SHORT", "SHORTER"})[random(2)] : (randomChance(1, 2) ? ((String[]){"FAR", "FUR"})[random(2)] : ((String[]){"FURTHER", "JACKPOT", "FARTHER"})[random(3)]);
+      i++;
+    }else{
+      switch(i - correctZone){
+        case 0:
+          zoneHints[i] = randomChance(1, 2) ? "FURTHER" : "FARTHER";
+          break;
+        case 1:
+          zoneHints[i] = randomChance(1,2) ? "JACKPOT" : "FARTHER";
+          break;
+        case -1:
+          zoneHints[i] = randomChance(1, 2) ? "JACKPOT" : "FURTHER";
+          break;
+        default:
+          String choices[] = {"FURTHER", "JACKPOT", "FARTHER"};
+          zoneHints[i] = choices[random(3)];
+          break;
+      }
+    }
+  }
+}
+
+int getRandomEmptyIndex(String arr[], int len){
+  int emptyIndices[len];
+  int count = 0;
+
+  for(int i = 0; i < len; i++){
+    if(arr[i].equals("")){
+      emptyIndices[count++] = i;
+    }
+  }
+
+  return count > 0 ? emptyIndices[random(count)] : -1;
+}
+
+bool randomChance(int num, int denom){ // random num/denom chance to succeed
+  return random(denom) < num;
 }
 
 //Start of modules, all variables declared here should be needed for all modules
@@ -152,7 +265,7 @@ float getAverage(float a[], int len){
 }
 
 int getDistZone(){
-  getDistZone(readDistance());
+  return getDistZone(readDistance());
 }
 
 int getDistZone(float dist){ // average of last few medians, returns distance zone
@@ -269,8 +382,6 @@ int prevZone = 0;
 unsigned long timeEnteredZone = 0;
 bool zoneSelected = false;
 
-bool distanceModuleSelected = false;
-
 unsigned long timeEnteredChord = 0;
 bool chordSelected = false;
 
@@ -310,6 +421,9 @@ void loop() {
         String text = "Selected zone: ";
         text += prevZone;
         lcd.drawString(0, 0, text);
+        text = "Correct zone: ";
+        text += correctZone;
+        lcd.drawString(0, 20, text);
       }else{
         float rawDist = readDistance();
         int zone = getDistZone(rawDist);
@@ -324,9 +438,7 @@ void loop() {
         String text = "Zone: ";
         text += zone;
         lcd.drawString(0, 0, text);
-        text = "Raw: ";
-        text += rawDist;
-        lcd.drawString(0, 20, text);
+        lcd.drawString(0, 20, zoneHints[zone]);
         lcd.drawProgressBar(0, 40, 100, 20, (int)(100.0f * (millis() - timeEnteredZone) / ZONE_SELECTION_TIME));
       }
     }else if(activeModule == module::module4) {
