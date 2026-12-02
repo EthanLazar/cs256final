@@ -60,6 +60,7 @@ int strikes = 0;
 module activeModule = (module)0;
 
 void setup() {
+  randomSeed(analogRead(A17)); // sample analog pin as random seed
   pinMode(BUTTON0, INPUT_PULLUP); // set up button0
   pinMode(BUTTON1, INPUT_PULLUP); // set up button1
   pinMode(BUTTON2, INPUT_PULLUP); // set up button2
@@ -371,6 +372,7 @@ void runTempModule(){
       else{
         //lcd.drawString(0, 50, "Module Failed");
         //do module failed things here
+        temp_check = false;
       }
     }
 
