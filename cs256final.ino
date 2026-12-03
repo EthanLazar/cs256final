@@ -442,9 +442,6 @@ int prevZone = 0;
 unsigned long timeEnteredZone = 0;
 bool zoneSelected = false;
 
-unsigned long timeEnteredChord = 0;
-bool chordSelected = false;
-
 bool button0_pressed;
 bool button1_pressed;
 bool button2_pressed;
