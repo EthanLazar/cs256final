@@ -1,6 +1,9 @@
 #include <SSD1306Wire.h>
 #include "Adafruit_NeoPixel.h"
 #include <tdr_table.h>
+#include <ESP32Servo.h>
+#include <VL53L0X.h>
+#include <Wire.h>
 SSD1306Wire lcd(0x3c, SDA, SCL);
 
 #define TRIG 5
@@ -25,6 +28,14 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 
 #define TEMP_POWER 2
 #define TEMP_INPUT A10
+
+#define SPRITE_WIDTH 3
+#define SERVO 23
+#define MAZE_START_X 20
+#define MAZE_START_Y 20
+#define MAZE_SIZE 20 
+#define NUM_SQUARES 5
+#define SERVO_SELECTION_TIME 5000
 
 enum class tempUnit {
   Delisle,
@@ -59,6 +70,8 @@ int strikes = 0;
 
 module activeModule = (module)0;
 
+Servo pointer; 
+
 void setup() {
   randomSeed(analogRead(A17)); // sample analog pin as random seed
   pinMode(BUTTON0, INPUT_PULLUP); // set up button0
@@ -75,6 +88,8 @@ void setup() {
   ring.setBrightness(64); // should not be abrasively bright
   ring.clear(); // clear all pixels
   ring.show();
+
+  pointer.attach(SERVO);
 
   // Serial.begin(115200);
 
@@ -380,12 +395,66 @@ void runTempModule(){
   }
 }
 
+int x=MAZE_START_X + MAZE_SIZE/2 - SPRITE_WIDTH/2, y=MAZE_START_Y + MAZE_SIZE/2 - SPRITE_WIDTH/2;
+
+int jump_table[4][NUM_SQUARES-1] = {
+  {0, 1, 1, 0},
+  {1, 0, 1, 1},
+  {0, 1, 1, 0},
+  {1, 1, 0, 1}
+};
+
+int sprite_square = 0;
+
+int position = 4;
+int last_position = 0;
+unsigned long timeEnteredServo = 0;
+
+void tryMove() {
+  if(jump_table[4-position][sprite_square] == 0) {
+    sprite_square++;
+    x += MAZE_SIZE;
+    lcd.display();
+  }
+  else {
+    lcd.drawString(60, 50, "module failed");
+    sprite_square = 0;
+    x = MAZE_START_X + MAZE_SIZE/2 - SPRITE_WIDTH/2;
+    lcd.display();
+  }
+}
+
+void drawMaze() {
+  for(int i = 0; i < NUM_SQUARES; i++) {
+    lcd.drawRect(MAZE_START_X + i*MAZE_SIZE, MAZE_START_Y, MAZE_SIZE, MAZE_SIZE);
+  } 
+  lcd.fillRect(x, y, SPRITE_WIDTH, SPRITE_WIDTH);
+}
+
+void runServoModule() {
+  int percent_done = (int)(100.0f * (millis() - timeEnteredServo) / SERVO_SELECTION_TIME);
+  lcd.drawProgressBar(0, 40, 100, 20, percent_done);
+  lcd.display();
+  if(percent_done >= 100) {
+    timeEnteredServo = millis();
+    tryMove();
+    if(sprite_square == NUM_SQUARES-1){
+      lcd.drawString(60, 50, "module won!");
+      lcd.display();
+    }
+  }
+}
+
 int prevZone = 0;
 unsigned long timeEnteredZone = 0;
 bool zoneSelected = false;
 
 unsigned long timeEnteredChord = 0;
 bool chordSelected = false;
+
+bool button0_pressed;
+bool button1_pressed;
+bool button2_pressed;
 
 void loop() {
   currs[0] = digitalRead(BUTTON0);
@@ -399,11 +468,34 @@ void loop() {
     ring.clear();
   }else{
     if(prevs[1] == 1 && currs[1] == 0 && millis() > button_timeouts[1]) {
-      temp_check = true; //should only happen if the input mode for this module is active
       button_timeouts[1] = millis() + BUTTON_DEBOUNCE_TIME;
       timeEnteredZone = millis();
       timeEnteredChord = millis();
+      timeEnteredServo = millis();
       activeModule = (module)(((int)activeModule + 1)%6);
+      if(activeModule == module::module5) { //setup for entering module 5
+        lcd.clear();
+        drawMaze();
+        lcd.display();
+      }
+    }
+    if(prevs[0] == 1 && currs[0] == 0 && millis() > button_timeouts[0]){
+      if(position < 4){
+        position++;
+      }
+      button_timeouts[0] = millis() + BUTTON_DEBOUNCE_TIME;
+    }
+    if(prevs[2] == 1 && currs[2] == 0 && millis() > button_timeouts[2]){
+      if(position > 1){
+        position--;
+      }
+      if(activeModule == module::module2){
+        temp_check = true;
+      }
+      button_timeouts[2] = millis() + BUTTON_DEBOUNCE_TIME;
+    }
+    if(position != last_position){
+      pointer.write(position * 36);
     }
     unsigned long gameTimeLeft = TIME - gameTime;
     int minsLeft = gameTimeLeft / 60000;
@@ -418,7 +510,10 @@ void loop() {
 
     //probably call runTempModule() here if ready, but that system isn't set up yet
 
-    if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
+    if(activeModule == module::module2){
+      runTempModule();
+    }
+    else if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
       if(zoneSelected){
         String text = "Selected zone: ";
         text += prevZone;
@@ -467,14 +562,18 @@ void loop() {
         }
       }
     }
+    else if(activeModule == module::module5) {
+      drawMaze();
+      runServoModule();
+    }
 
     //BUTTON2 is simulated strike
-    if(digitalRead(BUTTON2) == LOW && millis() >= lastStrikeButtonTime + BUTTON_DEBOUNCE_TIME){
+    /*if(digitalRead(BUTTON2) == LOW && millis() >= lastStrikeButtonTime + BUTTON_DEBOUNCE_TIME){
       gameTimeUntilLastStrike = getTimer();
       lastStrikeButtonTime = millis();
       lastStrikeTime = millis();
       strikes++;
-    }
+    }*/
   }
   lcd.display();
   ring.show();
