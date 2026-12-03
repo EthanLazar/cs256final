@@ -562,25 +562,18 @@ void loop() {
         drawMaze();
       }
     }
-
-    if(prevs[1] == 1 && currs[1] == 0 && millis() > button_timeouts[1]) {
-      button_timeouts[1] = millis() + BUTTON_DEBOUNCE_TIME;
-      
-    }
-    if(prevs[0] == 1 && currs[0] == 0 && millis() > button_timeouts[0]){
+    if(buttonIsPressed(0)){
       if(position < 4){
         position++;
       }
-      button_timeouts[0] = millis() + BUTTON_DEBOUNCE_TIME;
     }
-    if(prevs[2] == 1 && currs[2] == 0 && millis() > button_timeouts[2]){
+    if(buttonIsPressed(2)){
       if(position > 1){
         position--;
       }
       if(activeModule == module::module2){
         temp_check = true;
       }
-      button_timeouts[2] = millis() + BUTTON_DEBOUNCE_TIME;
     }
     if(position != last_position){
       pointer.write(position * 36);
