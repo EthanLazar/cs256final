@@ -449,111 +449,6 @@ bool button0_pressed;
 bool button1_pressed;
 bool button2_pressed;
 
-void loop() {
-  currs[0] = digitalRead(BUTTON0);
-  currs[1] = digitalRead(BUTTON1);
-  currs[2] = digitalRead(BUTTON2);
-  // Serial.println(getTimer());
-  unsigned long gameTime = getTimer(); // in ms
-  lcd.clear();
-  if(strikes == TOTAL_STRIKES || gameTime >= TIME){
-    lcd.drawString(0, 0, "You lost!");
-    ring.clear();
-  }else{
-    if(prevs[1] == 1 && currs[1] == 0 && millis() > button_timeouts[1]) {
-      button_timeouts[1] = millis() + BUTTON_DEBOUNCE_TIME;
-      timeEnteredZone = millis();
-      timeEnteredChord = millis();
-      timeEnteredServo = millis();
-      activeModule = (module)(((int)activeModule + 1)%6);
-      if(activeModule == module::module5) { //setup for entering module 5
-        lcd.clear();
-        drawMaze();
-        lcd.display();
-      }
-    }
-    if(prevs[0] == 1 && currs[0] == 0 && millis() > button_timeouts[0]){
-      if(position < 4){
-        position++;
-      }
-      button_timeouts[0] = millis() + BUTTON_DEBOUNCE_TIME;
-    }
-    if(prevs[2] == 1 && currs[2] == 0 && millis() > button_timeouts[2]){
-      if(position > 1){
-        position--;
-      }
-      if(activeModule == module::module2){
-        temp_check = true;
-      }
-      button_timeouts[2] = millis() + BUTTON_DEBOUNCE_TIME;
-    }
-    if(position != last_position){
-      pointer.write(position * 36);
-    }
-    unsigned long gameTimeLeft = TIME - gameTime;
-    int minsLeft = gameTimeLeft / 60000;
-    int secsOnTimer = (gameTimeLeft / 1000) % 60;
-    String text = secsOnTimer < 10 ? ":0" : ":";
-    lcd.drawString(80, 40, minsLeft + text + secsOnTimer);
-
-    ring.clear();
-    int i = (int)(millis() / (float)RING_TIME) % 15;
-    ring.setPixelColor(i + 1, ringColors[i]);
-    ring.show();
-
-    //probably call runTempModule() here if ready, but that system isn't set up yet
-
-    if(activeModule == module::module2){
-      runTempModule();
-    }
-    else if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
-      if(zoneSelected){
-        String text = "Selected zone: ";
-        text += prevZone;
-        lcd.drawString(0, 0, text);
-        text = "Correct zone: ";
-        text += correctZone;
-        lcd.drawString(0, 20, text);
-      }else{
-        float rawDist = readDistance();
-        int zone = getDistZone(rawDist);
-        zone = max(0, min(zone, 5)); // clamp between 0 and 5, inclusive
-        if(zone != prevZone){
-          timeEnteredZone = millis();
-        }else if(millis() - timeEnteredZone >= ZONE_SELECTION_TIME){
-          zoneSelected = true;
-          return;
-        }
-        prevZone = zone;
-        String text = "Zone: ";
-        text += zone;
-        lcd.drawString(0, 0, text);
-        lcd.drawString(0, 20, zoneHints[zone]);
-        lcd.drawProgressBar(0, 40, 100, 20, (int)(100.0f * (millis() - timeEnteredZone) / ZONE_SELECTION_TIME));
-      }
-    }else if(activeModule == module::module4) {
-      if(chordSelected){
-        lcd.drawString(0, 0, "Selected chord:");
-        lcd.drawString(0, 20, prevChord);
-      }else{
-        String chord = "";
-        for(int j = 0; j < NUM_TOUCH_PINS; j++){
-          if(touchRead(touchPins[j]) < TOUCH_THRESHOLD){
-            chord += j;
-          }
-        }
-        if(!chord.equals(prevChord)){
-          timeEnteredChord = millis();
-        }else if(!chord.equals("") && millis() - timeEnteredChord >= CHORD_SELECTION_TIME){
-          chordSelected = true;
-          return;
-        }
-        prevChord = chord;
-        lcd.drawString(0, 0, chord);
-        if(!chord.equals("")){
-          lcd.drawProgressBar(0, 40, 100, 20, (int)(100.0f * (millis() - timeEnteredChord) / CHORD_SELECTION_TIME));
-        }
-      }
 void runDistModule(){
   if(zoneSelected){
     String text = prevZone == correctZone ? "Good job!" : "You failed!";
@@ -661,7 +556,34 @@ void loop() {
       temp_check = true; //should only happen if the input mode for this module is active
       timeEnteredZone = millis();
       timeEnteredChord = millis();
+      timeEnteredServo = millis();
       activeModule = (module)(((int)activeModule + 1)%6);
+      if(activeModule == module::module5) { //setup for entering module 5
+        drawMaze();
+      }
+    }
+
+    if(prevs[1] == 1 && currs[1] == 0 && millis() > button_timeouts[1]) {
+      button_timeouts[1] = millis() + BUTTON_DEBOUNCE_TIME;
+      
+    }
+    if(prevs[0] == 1 && currs[0] == 0 && millis() > button_timeouts[0]){
+      if(position < 4){
+        position++;
+      }
+      button_timeouts[0] = millis() + BUTTON_DEBOUNCE_TIME;
+    }
+    if(prevs[2] == 1 && currs[2] == 0 && millis() > button_timeouts[2]){
+      if(position > 1){
+        position--;
+      }
+      if(activeModule == module::module2){
+        temp_check = true;
+      }
+      button_timeouts[2] = millis() + BUTTON_DEBOUNCE_TIME;
+    }
+    if(position != last_position){
+      pointer.write(position * 36);
     }
 
     String text = "";
@@ -670,31 +592,21 @@ void loop() {
     lcd.drawString(100, 0, text);
 
     drawTimer(gameTime);
-
     runRingDisplay();
 
-    //probably call runTempModule() here if ready, but that system isn't set up yet
-
-    if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
+    if(activeModule == module::module2){
+      runTempModule();
+    }else if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
       runDistModule();
     }else if(activeModule == module::module4) {
       runRingModule();
-    }
-    else if(activeModule == module::module5) {
+    }else if(activeModule == module::module5) {
       drawMaze();
       runServoModule();
     }
-
-    //BUTTON2 is simulated strike
-    /*if(digitalRead(BUTTON2) == LOW && millis() >= lastStrikeButtonTime + BUTTON_DEBOUNCE_TIME){
-      gameTimeUntilLastStrike = getTimer();
-      lastStrikeButtonTime = millis();
-      lastStrikeTime = millis();
-      strikes++;
-    }*/
-    if(buttonIsPressed(2)){
-      strike();
-    }
+    // if(buttonIsPressed(2)){
+    //   strike();
+    // }
   }
   lcd.display();
   ring.show();
