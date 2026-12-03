@@ -26,6 +26,11 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 #define TEMP_POWER 2
 #define TEMP_INPUT A10
 
+#define POT A0
+#define PHOTOPOWER A13
+#define PHOTOOUTPUT A14
+
+
 enum class tempUnit {
   Delisle,
   Romer,
