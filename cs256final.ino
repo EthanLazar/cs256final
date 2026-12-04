@@ -32,6 +32,7 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 #define POT A0
 #define PHOTOPOWER A13
 #define PHOTOOUTPUT A14
+#define PHOTO_READ_COUNT 8
 
 #define SPRITE_WIDTH 3
 #define SERVO 23
@@ -76,8 +77,42 @@ module activeModule = (module)0;
 
 Servo pointer; 
 
+int photoUncoveredReading = 0;
+
+void initializePhotoresistor() {
+  pinMode(PHOTOPOWER, OUTPUT);
+  digitalWrite(PHOTOPOWER, HIGH);
+  pinMode(PHOTOOUTPUT, INPUT);
+  delay(10);
+
+  photoUncoveredReading = 0;
+  for (int i = 0; i < PHOTO_READ_COUNT; i++) {
+    photoUncoveredReading += analogRead(PHOTOOUTPUT);
+  }
+  photoUncoveredReading /= PHOTO_READ_COUNT;
+}
+
+bool isPhotoresistorCovered() {
+  int reading = 0;
+  for (int i = 0; i < PHOTO_READ_COUNT; i++) {
+    reading += analogRead(PHOTOOUTPUT);
+  }
+  reading /= PHOTO_READ_COUNT;
+
+  int threshold = photoUncoveredReading / 5;
+  if (threshold < 100) {
+    threshold = 100;
+  }
+
+  int difference = reading > photoUncoveredReading
+    ? reading - photoUncoveredReading
+    : photoUncoveredReading - reading;
+  return difference >= threshold;
+}
+
 void setup() {
   randomSeed(analogRead(A17)); // sample analog pin as random seed
+  initializePhotoresistor();
   pinMode(BUTTON0, INPUT_PULLUP); // set up button0
   pinMode(BUTTON1, INPUT_PULLUP); // set up button1
   pinMode(BUTTON2, INPUT_PULLUP); // set up button2
