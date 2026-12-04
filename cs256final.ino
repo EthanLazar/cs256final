@@ -78,8 +78,60 @@ module activeModule = (module)0;
 
 Servo pointer; 
 
+
+void setup() {
+  randomSeed(analogRead(A17)); // sample analog pin as random seed
+  initializePhotoresistor();
+  pinMode(BUTTON0, INPUT_PULLUP); // set up button0
+  pinMode(BUTTON1, INPUT_PULLUP); // set up button1
+  pinMode(BUTTON2, INPUT_PULLUP); // set up button2
+  pinMode(TRIG, OUTPUT); // set up distance sensor pins
+  pinMode(ECHO, INPUT);
+  digitalWrite(TRIG, LOW);
+  lcd.init();
+  lcd.flipScreenVertically();
+  lcd.setFont(ArialMT_Plain_16);
+
+  ring.begin();
+  ring.setBrightness(64); // should not be abrasively bright
+  ring.clear(); // clear all pixels
+  ring.show();
+
+  pointer.attach(SERVO);
+
+  // Serial.begin(115200);
+
+  setupDistanceModule();
+
+  setupRingModule();
+  // for(int i = 0; i < 15; i++){ // placeholder
+  //   switch(i % 3){
+  //     case 0:
+  //       ringColors[i] = 0xFF0000;
+  //       break;
+  //     case 1:
+  //       ringColors[i] = 0x00FF00;
+  //       break;
+  //     default:
+  //       ringColors[i] = 0x0000FF;
+  //   }
+  // }
+}
+
+unsigned long lastStrikeTime = 0;
+unsigned long gameTimeUntilLastStrike = 0;
+int strikes = 0;
+
+void strike(){
+  gameTimeUntilLastStrike = getTimer();
+  lastStrikeTime = millis();
+  strikes++;
+}
+
+
 int photoUncoveredReading = 0;
 bool photoModuleCompleted = false;
+bool photoModuleFailed = false;
 
 void initializePhotoresistor() {
   pinMode(PHOTOPOWER, OUTPUT);
@@ -158,54 +210,6 @@ void runPhotoModule(unsigned long gameTime) {
   }
 }
 
-void setup() {
-  randomSeed(analogRead(A17)); // sample analog pin as random seed
-  initializePhotoresistor();
-  pinMode(BUTTON0, INPUT_PULLUP); // set up button0
-  pinMode(BUTTON1, INPUT_PULLUP); // set up button1
-  pinMode(BUTTON2, INPUT_PULLUP); // set up button2
-  pinMode(TRIG, OUTPUT); // set up distance sensor pins
-  pinMode(ECHO, INPUT);
-  digitalWrite(TRIG, LOW);
-  lcd.init();
-  lcd.flipScreenVertically();
-  lcd.setFont(ArialMT_Plain_16);
-
-  ring.begin();
-  ring.setBrightness(64); // should not be abrasively bright
-  ring.clear(); // clear all pixels
-  ring.show();
-
-  pointer.attach(SERVO);
-
-  // Serial.begin(115200);
-
-  setupDistanceModule();
-
-  setupRingModule();
-  // for(int i = 0; i < 15; i++){ // placeholder
-  //   switch(i % 3){
-  //     case 0:
-  //       ringColors[i] = 0xFF0000;
-  //       break;
-  //     case 1:
-  //       ringColors[i] = 0x00FF00;
-  //       break;
-  //     default:
-  //       ringColors[i] = 0x0000FF;
-  //   }
-  // }
-}
-
-unsigned long lastStrikeTime = 0;
-unsigned long gameTimeUntilLastStrike = 0;
-int strikes = 0;
-
-void strike(){
-  gameTimeUntilLastStrike = getTimer();
-  lastStrikeTime = millis();
-  strikes++;
-}
 
 String correctChord;
 
