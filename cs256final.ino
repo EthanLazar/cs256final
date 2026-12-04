@@ -22,6 +22,7 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 #define TOUCH_THRESHOLD 25
 #define NUM_TOUCH_PINS 8
 #define CHORD_SELECTION_TIME 4000 // time to select chord, in ms
+#define POTENTIOMETER_SELECTION_TIME 5000 // time to hold the correct potentiometer value, in ms
 
 #define TIME 300000 // amount of time for timer, in ms
 #define TOTAL_STRIKES 3 // how many strikes is a loss
@@ -108,6 +109,51 @@ bool isPhotoresistorCovered() {
     ? reading - photoUncoveredReading
     : photoUncoveredReading - reading;
   return difference >= threshold;
+}
+
+void runPhotoModule(unsigned long gameTime) {
+  static bool initialized = false;
+  static bool covered = false;
+  static bool completed = false;
+  static int requiredSeconds = 0;
+  static unsigned long coveredSince = 0;
+
+  if(!initialized){
+    requiredSeconds = ((TIME - gameTime) / 1000) % 10;
+    initialized = true;
+  }
+
+  String targetText = "Cover for ";
+  targetText += requiredSeconds;
+  targetText += " sec";
+  lcd.drawString(0, 0, targetText);
+
+  if(completed){
+    lcd.drawString(0, 20, "module won!");
+    return;
+  }
+
+  if(isPhotoresistorCovered()){
+    if(!covered){
+      coveredSince = millis();
+      covered = true;
+    }
+    lcd.drawString(0, 20, "Release to check");
+  }else if(covered){
+    unsigned long coveredDuration = millis() - coveredSince;
+    unsigned long targetDuration = (unsigned long)requiredSeconds * 1000UL;
+    unsigned long minimumDuration = targetDuration > 3000UL ? targetDuration - 3000UL : 0;
+    covered = false;
+    if(coveredDuration >= minimumDuration && coveredDuration <= targetDuration + 3000UL){
+      completed = true;
+      lcd.drawString(0, 20, "module won!");
+    }else{
+      strike();
+      lcd.drawString(0, 20, "Strike!");
+    }
+  }else{
+    lcd.drawString(0, 20, "Cover sensor");
+  }
 }
 
 void setup() {
@@ -716,7 +762,7 @@ int currentPot;
 int correctPot;
 void setupPotentiometerModule(){
   int pot = analogRead(POT);
-  currentPot = (int)(16 * pot / 4095.0);
+  currentPot = pot / 256;
   correctPot = random(16);
   while(currentPot == correctPot){
     correctPot = random(16);
@@ -725,12 +771,60 @@ void setupPotentiometerModule(){
 
 bool pot_module_completed = false;
 void runPotentiometerModule(){
-  setupPotentiometerModule();
-  currentPot = (int)(16 * analogRead(POT) / 4095.0);
-  if(currentPot == correctPot){
-    pot_module_completed = true;
+  static bool initialized = false;
+  static bool matching = false;
+  static unsigned long matchingSince = 0;
+
+  if(!initialized){
+    setupPotentiometerModule();
+    initialized = true;
+  }
+
+  currentPot = (int) analogRead(POT) / 256.0;
+  char targetLetter;
+  switch(correctPot){
+    case 0: targetLetter = 'a'; break;
+    case 1: targetLetter = 'b'; break;
+    case 2: targetLetter = 'c'; break;
+    case 3: targetLetter = 'd'; break;
+    case 4: targetLetter = 'e'; break;
+    case 5: targetLetter = 'f'; break;
+    case 6: targetLetter = 'g'; break;
+    case 7: targetLetter = 'h'; break;
+    case 8: targetLetter = 'i'; break;
+    case 9: targetLetter = 'j'; break;
+    case 10: targetLetter = 'k'; break;
+    case 11: targetLetter = 'l'; break;
+    case 12: targetLetter = 'm'; break;
+    case 13: targetLetter = 'n'; break;
+    case 14: targetLetter = 'o'; break;
+    case 15: targetLetter = 'p'; break;
+    default: targetLetter = '?'; break;
+  }
+  String targetText = "Target: ";
+  targetText += targetLetter;
+  String currentText = "Current: ";
+  currentText += currentPot;
+  lcd.drawString(0, 0, targetText);
+  lcd.drawString(0, 20, currentText);
+
+  if(pot_module_completed){
     lcd.drawString(60, 50, "module won!");
     lcd.display();
+    return;
+  }
+
+  if(currentPot == correctPot){
+    if(!matching){
+      matchingSince = millis();
+      matching = true;
+    }else if(millis() - matchingSince >= POTENTIOMETER_SELECTION_TIME){
+      pot_module_completed = true;
+      lcd.drawString(60, 50, "module won!");
+      lcd.display();
+    }
+  }else{
+    matching = false;
   }
 }
 
@@ -813,7 +907,9 @@ void loop() {
     drawTimer(gameTime);
     runRingDisplay();
 
-    if(activeModule == module::module2){
+    if(activeModule == module::module1){
+      runPhotoModule(gameTime);
+    }else if(activeModule == module::module2){
       runTempModule();
     }else if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
       runDistModule();
@@ -822,7 +918,10 @@ void loop() {
     }else if(activeModule == module::module5) {
       drawMaze();
       runServoModule();
+    } else if(activeModule == module::module6) {
+      runPotentiometerModule();
     }
+
     // if(buttonIsPressed(2)){
     //   strike();
     // }
