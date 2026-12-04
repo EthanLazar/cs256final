@@ -178,7 +178,7 @@ void setup() {
 
   pointer.attach(SERVO);
 
-  Serial.begin(115200);
+  // Serial.begin(115200);
 
   setupDistanceModule();
 
@@ -230,7 +230,7 @@ void setupRingModule(){
       }
     }
     int k = getRandomZeroIndex(ringColors, 15);
-    Serial.println(k);
+    // Serial.println(k);
     if(k + 3 < 15 && ringColors[k + 3] == 0){
       ringColors[k + 3] = 1;
     }
