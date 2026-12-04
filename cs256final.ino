@@ -180,19 +180,19 @@ void setup() {
 
   setupDistanceModule();
 
-  // setupRingModule();
-  for(int i = 0; i < 15; i++){ // placeholder
-    switch(i % 3){
-      case 0:
-        ringColors[i] = 0xFF0000;
-        break;
-      case 1:
-        ringColors[i] = 0x00FF00;
-        break;
-      default:
-        ringColors[i] = 0x0000FF;
-    }
-  }
+  setupRingModule();
+  // for(int i = 0; i < 15; i++){ // placeholder
+  //   switch(i % 3){
+  //     case 0:
+  //       ringColors[i] = 0xFF0000;
+  //       break;
+  //     case 1:
+  //       ringColors[i] = 0x00FF00;
+  //       break;
+  //     default:
+  //       ringColors[i] = 0x0000FF;
+  //   }
+  // }
 }
 
 unsigned long lastStrikeTime = 0;
@@ -218,7 +218,7 @@ void setupRingModule(){ // unfinished
   for(int i = 0; i < 3; i++){
     int j = getRandomTrueIndex(freeNotes, 8);
     freeNotes[j] = false;
-    for(int k = 0; k < 3; k++){
+    for(int k = 0; k < 3; k++){ // add note to correctNotes in sorted order
       if(j < correctNotes[k]){
         for(int l = 2; l > k; l--){
           correctNotes[l] = correctNotes[l - 1];
@@ -284,58 +284,60 @@ void setupRingModule(){ // unfinished
     correctChord += correctNotes[i];
   }
   for(int i = 0; i < 15; i++){
-    if(ringColors[i] == 0 || ringColors[i] == 1){
-      if(i == 0){
-        switch(ringColors[1]){
-          case RED:
-            ringColors[0] = ((int[]){RED, BLUE, PURPLE, TEAL})[random(4)];
-            break;
-          case GREEN:
-            ringColors[0] = ((int[]){RED, GREEN, BLUE, PURPLE})[random(4)];
-            break;
-          case BLUE:
-            ringColors[0] = ((int[]){GREEN, BLUE, PURPLE, YELLOW, TEAL})[random(5)];
-            break;
-          case YELLOW:
-            ringColors[0] = ((int[]){GREEN, YELLOW, TEAL})[random(3)];
-            break;
-          case PURPLE:
-            ringColors[0] = ((int[]){RED, GREEN, YELLOW})[random(3)];
-            break;
-          case TEAL:
-            ringColors[0] = ((int[]){RED, PURPLE, YELLOW})[random(3)];
-            break;
-          default:
-            ringColors[0] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-            break;
-        }
-      }else if(i == 14){
-        switch(ringColors[13]){
-          case RED:
-            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-            break;
-          case GREEN:
-            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-            break;
-          case BLUE:
-            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-            break;
-          case YELLOW:
-            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-            break;
-          case PURPLE:
-            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-            break;
-          case TEAL:
-            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-            break;
-          default:
-            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-            break;
-        }
-      }else{
-        // TODO and fix above
-      }
+    if(//ringColors[i] == 0 ||
+      ringColors[i] == 1){
+        ringColors[i] = 0;
+      // if(i == 0){
+      //   switch(ringColors[1]){
+      //     case RED:
+      //       ringColors[0] = ((int[]){RED, BLUE, PURPLE, TEAL})[random(4)];
+      //       break;
+      //     case GREEN:
+      //       ringColors[0] = ((int[]){RED, GREEN, BLUE, PURPLE})[random(4)];
+      //       break;
+      //     case BLUE:
+      //       ringColors[0] = ((int[]){GREEN, BLUE, PURPLE, YELLOW, TEAL})[random(5)];
+      //       break;
+      //     case YELLOW:
+      //       ringColors[0] = ((int[]){GREEN, YELLOW, TEAL})[random(3)];
+      //       break;
+      //     case PURPLE:
+      //       ringColors[0] = ((int[]){RED, GREEN, YELLOW})[random(3)];
+      //       break;
+      //     case TEAL:
+      //       ringColors[0] = ((int[]){RED, PURPLE, YELLOW})[random(3)];
+      //       break;
+      //     default:
+      //       ringColors[0] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+      //       break;
+      //   }
+      // }else if(i == 14){
+      //   switch(ringColors[13]){
+      //     case RED:
+      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+      //       break;
+      //     case GREEN:
+      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+      //       break;
+      //     case BLUE:
+      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+      //       break;
+      //     case YELLOW:
+      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+      //       break;
+      //     case PURPLE:
+      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+      //       break;
+      //     case TEAL:
+      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+      //       break;
+      //     default:
+      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+      //       break;
+      //   }
+      // }else{
+      //   // TODO and fix above
+      // }
     }
   }
 }
@@ -736,8 +738,11 @@ void runRingDisplay(){
 
 void runRingModule(){
   if(chordSelected){
-    lcd.drawString(0, 0, "Selected chord:");
-    lcd.drawString(0, 20, prevChord);
+    if(prevChord.equals(correctChord)){
+      lcd.drawString(0, 0, "Good job!");
+    }else{
+      lcd.drawString(0, 0, "You failed!");
+    }
   }else{
     String chord = "";
     for(int j = 0; j < NUM_TOUCH_PINS; j++){
@@ -749,6 +754,9 @@ void runRingModule(){
       timeEnteredChord = millis();
     }else if(!chord.equals("") && millis() - timeEnteredChord >= CHORD_SELECTION_TIME){
       chordSelected = true;
+      if(!chord.equals(correctChord)){
+        strike();
+      }
     }
     prevChord = chord;
     lcd.drawString(0, 0, chord);
