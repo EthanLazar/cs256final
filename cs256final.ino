@@ -647,6 +647,7 @@ void runTempModule(){
       else{
         //lcd.drawString(0, 50, "Module Failed");
         //do module failed things here
+        strike();
         temp_check = false;
       }
     }
@@ -677,7 +678,8 @@ void tryMove() {
     lcd.display();
   }
   else {
-    lcd.drawString(60, 50, "module failed");
+    //lcd.drawString(60, 50, "module failed");
+    strike();
     sprite_square = 0;
     x = MAZE_START_X + MAZE_SIZE/2 - SPRITE_WIDTH/2;
     lcd.display();
