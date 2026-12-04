@@ -665,6 +665,28 @@ void runRingModule(){
   }
 }
 
+int currentPot;
+int correctPot;
+void setupPotentiometerModule(){
+  int pot = analogRead(POT);
+  currentPot = (int)(16 * pot / 4095.0);
+  correctPot = random(16);
+  while(currentPot == correctPot){
+    correctPot = random(16);
+  }
+}
+
+bool pot_module_completed = false;
+void runPotentiometerModule(){
+  setupPotentiometerModule();
+  currentPot = (int)(16 * analogRead(POT) / 4095.0);
+  if(currentPot == correctPot){
+    pot_module_completed = true;
+    lcd.drawString(60, 50, "module won!");
+    lcd.display();
+  }
+}
+
 void drawTimer(unsigned long gameTime){
   unsigned long gameTimeLeft = TIME - gameTime;
   int minsLeft = gameTimeLeft / 60000;
