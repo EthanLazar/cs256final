@@ -99,7 +99,19 @@ void setup() {
 
   setupDistanceModule();
 
-  setupRingModule();
+  // setupRingModule();
+  for(int i = 0; i < 15; i++){ // placeholder
+    switch(i % 3){
+      case 0:
+        ringColors[i] = 0xFF0000;
+        break;
+      case 1:
+        ringColors[i] = 0x00FF00;
+        break;
+      default:
+        ringColors[i] = 0x0000FF;
+    }
+  }
 }
 
 unsigned long lastStrikeTime = 0;
@@ -114,7 +126,7 @@ void strike(){
 
 String correctChord;
 
-void setupRingModule(){
+void setupRingModule(){ // unfinished
   for(int i = 0; i < 13; i++){
     ringColors[i] = 0;
   }
@@ -241,7 +253,7 @@ void setupRingModule(){
             break;
         }
       }else{
-
+        // TODO and fix above
       }
     }
   }
