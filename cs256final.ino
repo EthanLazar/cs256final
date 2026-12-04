@@ -148,7 +148,7 @@ void runPhotoModule(unsigned long gameTime) {
       completed = true;
       lcd.drawString(0, 20, "module won!");
     }else{
-      strike();
+      // strike();
       lcd.drawString(0, 20, "Strike!");
     }
   }else{
@@ -176,7 +176,7 @@ void setup() {
 
   pointer.attach(SERVO);
 
-  // Serial.begin(115200);
+  Serial.begin(115200);
 
   setupDistanceModule();
 
@@ -207,7 +207,7 @@ void strike(){
 
 String correctChord;
 
-void setupRingModule(){ // unfinished
+void setupRingModule(){
   for(int i = 0; i < 13; i++){
     ringColors[i] = 0;
   }
@@ -228,8 +228,17 @@ void setupRingModule(){ // unfinished
       }
     }
     int k = getRandomZeroIndex(ringColors, 15);
+    Serial.println(k);
     if(k + 3 < 15 && ringColors[k + 3] == 0){
       ringColors[k + 3] = 1;
+    }
+    if(i == 0){
+      if(k + 7 < 15 && ringColors[k + 7] == 0){
+        ringColors[k + 7] = 1;
+      }
+      if(k - 7 >= 0 && ringColors[k - 7] == 0){
+        ringColors[k - 7] = 1;
+      }
     }
     for(int l = k - 3; l < k; l++){
       if(l >= 0 && ringColors[l] == 0){
