@@ -41,6 +41,13 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 #define NUM_SQUARES 5
 #define SERVO_SELECTION_TIME 5000
 
+#define RED 0xFF0000
+#define GREEN 0x00FF00
+#define BLUE 0x0000FF
+#define PURPLE 0xFF00FF
+#define TEAL 0x00FFFF
+#define YELLOW 0xFFFF00
+
 enum class tempUnit {
   Delisle,
   Romer,
@@ -90,20 +97,9 @@ void setup() {
 
   // Serial.begin(115200);
 
-  for(int i = 0; i < 15; i++){ // placeholder
-    switch(i % 3){
-      case 0:
-        ringColors[i] = 0xFF0000;
-        break;
-      case 1:
-        ringColors[i] = 0x00FF00;
-        break;
-      default:
-        ringColors[i] = 0x0000FF;
-    }
-  }
-
   setupDistanceModule();
+
+  setupRingModule();
 }
 
 unsigned long lastStrikeTime = 0;
@@ -114,6 +110,141 @@ void strike(){
   gameTimeUntilLastStrike = getTimer();
   lastStrikeTime = millis();
   strikes++;
+}
+
+String correctChord;
+
+void setupRingModule(){
+  for(int i = 0; i < 13; i++){
+    ringColors[i] = 0;
+  }
+  ringColors[13] = 1;
+  ringColors[14] = 1;
+  bool freeNotes[] = {true, true, true, true, true, true, true, true};
+  int correctNotes[3] = {10, 10, 10};
+  for(int i = 0; i < 3; i++){
+    int j = getRandomTrueIndex(freeNotes, 8);
+    freeNotes[j] = false;
+    for(int k = 0; k < 3; k++){
+      if(j < correctNotes[k]){
+        for(int l = 2; l > k; l--){
+          correctNotes[l] = correctNotes[l - 1];
+        }
+        correctNotes[k] = j;
+        break;
+      }
+    }
+    int k = getRandomZeroIndex(ringColors, 15);
+    if(k + 3 < 15 && ringColors[k + 3] == 0){
+      ringColors[k + 3] = 1;
+    }
+    for(int l = k - 3; l < k; l++){
+      if(l >= 0 && ringColors[l] == 0){
+        ringColors[l] = 1;
+      }
+    }
+    switch(j){
+      case 0:
+        ringColors[k] = RED;
+        ringColors[k + 1] = BLUE;
+        ringColors[k + 2] = YELLOW;
+        break;
+      case 1:
+        ringColors[k] = YELLOW;
+        ringColors[k + 1] = RED;
+        ringColors[k + 2] = BLUE;
+        break;
+      case 2:
+        ringColors[k] = BLUE;
+        ringColors[k + 1] = TEAL;
+        ringColors[k + 2] = PURPLE;
+        break;
+      case 3:
+        ringColors[k] = GREEN;
+        ringColors[k + 1] = RED;
+        ringColors[k + 2] = YELLOW;
+        break;
+      case 4:
+        ringColors[k] = PURPLE;
+        ringColors[k + 1] = YELLOW;
+        ringColors[k + 2] = GREEN;
+        break;
+      case 5:
+        ringColors[k] = TEAL;
+        ringColors[k + 1] = GREEN;
+        ringColors[k + 2] = RED;
+        break;
+      case 6:
+        ringColors[k] = GREEN;
+        ringColors[k + 1] = TEAL;
+        ringColors[k + 2] = TEAL;
+        break;
+      default:
+        ringColors[k] = BLUE;
+        ringColors[k + 1] = PURPLE;
+        ringColors[k + 2] = PURPLE;
+        break;
+    }
+  }
+  correctChord = "";
+  for(int i = 0; i < 3; i++){
+    correctChord += correctNotes[i];
+  }
+  for(int i = 0; i < 15; i++){
+    if(ringColors[i] == 0 || ringColors[i] == 1){
+      if(i == 0){
+        switch(ringColors[1]){
+          case RED:
+            ringColors[0] = ((int[]){RED, BLUE, PURPLE, TEAL})[random(4)];
+            break;
+          case GREEN:
+            ringColors[0] = ((int[]){RED, GREEN, BLUE, PURPLE})[random(4)];
+            break;
+          case BLUE:
+            ringColors[0] = ((int[]){GREEN, BLUE, PURPLE, YELLOW, TEAL})[random(5)];
+            break;
+          case YELLOW:
+            ringColors[0] = ((int[]){GREEN, YELLOW, TEAL})[random(3)];
+            break;
+          case PURPLE:
+            ringColors[0] = ((int[]){RED, GREEN, YELLOW})[random(3)];
+            break;
+          case TEAL:
+            ringColors[0] = ((int[]){RED, PURPLE, YELLOW})[random(3)];
+            break;
+          default:
+            ringColors[0] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+            break;
+        }
+      }else if(i == 14){
+        switch(ringColors[13]){
+          case RED:
+            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+            break;
+          case GREEN:
+            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+            break;
+          case BLUE:
+            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+            break;
+          case YELLOW:
+            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+            break;
+          case PURPLE:
+            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+            break;
+          case TEAL:
+            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+            break;
+          default:
+            ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
+            break;
+        }
+      }else{
+
+      }
+    }
+  }
 }
 
 int correctZone;
@@ -221,6 +352,32 @@ int getRandomEmptyIndex(String arr[], int len){
   }
 
   return count > 0 ? emptyIndices[random(count)] : -1;
+}
+
+int getRandomTrueIndex(bool arr[], int len){
+  int trueIndices[len];
+  int count = 0;
+
+  for(int i = 0; i < len; i++){
+    if(arr[i]){
+      trueIndices[count++] = i;
+    }
+  }
+
+  return count > 0 ? trueIndices[random(count)] : -1;
+}
+
+int getRandomZeroIndex(int arr[], int len){
+  int zeroIndices[len];
+  int count = 0;
+
+  for(int i = 0; i < len; i++){
+    if(arr[i] == 0){
+      zeroIndices[count++] = i;
+    }
+  }
+
+  return count > 0 ? zeroIndices[random(count)] : -1;
 }
 
 bool randomChance(int num, int denom){ // random num/denom chance to succeed
@@ -499,7 +656,6 @@ void runRingModule(){
       timeEnteredChord = millis();
     }else if(!chord.equals("") && millis() - timeEnteredChord >= CHORD_SELECTION_TIME){
       chordSelected = true;
-      return;
     }
     prevChord = chord;
     lcd.drawString(0, 0, chord);
