@@ -79,6 +79,7 @@ module activeModule = (module)0;
 Servo pointer; 
 
 int photoUncoveredReading = 0;
+bool photoModuleCompleted = false;
 
 void initializePhotoresistor() {
   pinMode(PHOTOPOWER, OUTPUT);
@@ -129,6 +130,7 @@ void runPhotoModule(unsigned long gameTime) {
   lcd.drawString(0, 0, targetText);
 
   if(completed){
+    photoModuleCompleted = true;
     lcd.drawString(0, 20, "module won!");
     return;
   }
