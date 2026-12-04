@@ -28,11 +28,11 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 #define TOTAL_STRIKES 3 // how many strikes is a loss
 
 #define TEMP_POWER 2
-#define TEMP_INPUT A16
+#define TEMP_INPUT A10
 
 #define POT A0
-#define PHOTOPOWER A17
-#define PHOTOOUTPUT A5
+#define PHOTOPOWER 23
+#define PHOTOOUTPUT A19
 #define PHOTO_READ_COUNT 8
 
 #define SPRITE_WIDTH 3
