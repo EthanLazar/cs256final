@@ -187,6 +187,7 @@ void runPhotoModule(unsigned long gameTime) {
     return;
   }
 
+while(!photoModuleFailed && !photoModuleCompleted){
   if(isPhotoresistorCovered()){
     if(!covered){
       coveredSince = millis();
@@ -200,14 +201,16 @@ void runPhotoModule(unsigned long gameTime) {
     covered = false;
     if(coveredDuration >= minimumDuration && coveredDuration <= targetDuration + 3000UL){
       completed = true;
-      lcd.drawString(0, 20, "module won!");
+      lcd.drawString(0, 20, "Module won!");
     }else{
       // strike();
       lcd.drawString(0, 20, "Strike!");
+      photoModuleFailed = true;
     }
   }else{
     lcd.drawString(0, 20, "Cover sensor");
   }
+}
 }
 
 
