@@ -632,16 +632,21 @@ double getTemperature(unsigned long tdr) {
   return interp;
 }
 
+double temp;
+
 void runTempModule(){
+  String text = "Temp: ";
+  text += temp;
+  text += "°C";
+  lcd.drawString(0, 20, text); //put this wherever it fits into the overall screen
+                                 // the buffer isn't cleared, so this will add it onto the rest of the screen
+  
   if(millis() > temp_timeout){
     // display temperature value  
     unsigned long tdr = getTDR();
-    String text = "Temp: ";
-    double temp = getTemperature(tdr);
-    text += temp;
-    text += "°C";
-    lcd.drawString(0, 20, text); //put this wherever it fits into the overall screen
-                                 // the buffer isn't cleared, so this will add it onto the rest of the screen
+    
+    temp = getTemperature(tdr);
+    
     if(temp_check && !temp_module_completed) {
       if(temp > temp_lower_bound && temp < temp_upper_bound){
         //lcd.drawString(0, 50, "Module Complete");
