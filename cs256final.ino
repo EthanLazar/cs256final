@@ -88,6 +88,7 @@ void setup() {
   pinMode(TRIG, OUTPUT); // set up distance sensor pins
   pinMode(ECHO, INPUT);
   digitalWrite(TRIG, LOW);
+  pinMode(TEMP_POWER, OUTPUT);
   lcd.init();
   lcd.flipScreenVertically();
   lcd.setFont(ArialMT_Plain_16);
