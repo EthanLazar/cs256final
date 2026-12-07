@@ -933,7 +933,7 @@ void loop() {
     runRingDisplay();
 
     if(activeModule == module::module1){
-      runPhotoModule(gameTime);
+      runPotentiometerModule();
     }else if(activeModule == module::module2){
       runTempModule();
     }else if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
@@ -944,7 +944,7 @@ void loop() {
       drawMaze();
       runServoModule();
     } else if(activeModule == module::module6) {
-      runPotentiometerModule();
+      runPhotoModule(gameTime);
     }
 
     // if(buttonIsPressed(2)){
