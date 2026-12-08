@@ -283,7 +283,7 @@ void setupRingModule(){
         ringColors[k + 1] = GREEN;
         ringColors[k + 2] = RED;
         break;
-      default:
+      case 6:
         ringColors[k] = GREEN;
         ringColors[k + 1] = TEAL;
         ringColors[k + 2] = TEAL;
@@ -295,62 +295,122 @@ void setupRingModule(){
     correctChord += correctNotes[i];
   }
   for(int i = 0; i < 15; i++){
-    if(//ringColors[i] == 0 ||
-      ringColors[i] == 1){
-        ringColors[i] = 0;
-      // if(i == 0){
-      //   switch(ringColors[1]){
-      //     case RED:
-      //       ringColors[0] = ((int[]){RED, BLUE, PURPLE, TEAL})[random(4)];
-      //       break;
-      //     case GREEN:
-      //       ringColors[0] = ((int[]){RED, GREEN, BLUE, PURPLE})[random(4)];
-      //       break;
-      //     case BLUE:
-      //       ringColors[0] = ((int[]){GREEN, BLUE, PURPLE, YELLOW, TEAL})[random(5)];
-      //       break;
-      //     case YELLOW:
-      //       ringColors[0] = ((int[]){GREEN, YELLOW, TEAL})[random(3)];
-      //       break;
-      //     case PURPLE:
-      //       ringColors[0] = ((int[]){RED, GREEN, YELLOW})[random(3)];
-      //       break;
-      //     case TEAL:
-      //       ringColors[0] = ((int[]){RED, PURPLE, YELLOW})[random(3)];
-      //       break;
-      //     default:
-      //       ringColors[0] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-      //       break;
-      //   }
-      // }else if(i == 14){
-      //   switch(ringColors[13]){
-      //     case RED:
-      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-      //       break;
-      //     case GREEN:
-      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-      //       break;
-      //     case BLUE:
-      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-      //       break;
-      //     case YELLOW:
-      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-      //       break;
-      //     case PURPLE:
-      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-      //       break;
-      //     case TEAL:
-      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-      //       break;
-      //     default:
-      //       ringColors[14] = ((int[]){RED, GREEN, BLUE, TEAL, PURPLE, YELLOW})[random(6)];
-      //       break;
-      //   }
-      // }else{
-      //   // TODO and fix above
-      // }
+    if(ringColors[i] == 0 || ringColors[i] == 1){
+      int disallowedColors[] = {0, 0, 0, 0, 0, 0};
+      if(i != 0){
+        switch(ringColors[i - 1]){
+          case RED:
+            addUnique(disallowedColors, BLUE, 6);
+            addUnique(disallowedColors, YELLOW, 6);
+            break;
+          case GREEN:
+            addUnique(disallowedColors, RED, 6);
+            addUnique(disallowedColors, TEAL, 6);
+            break;
+          case BLUE:
+            addUnique(disallowedColors, YELLOW, 6);
+            addUnique(disallowedColors, TEAL, 6);
+            break;
+          case YELLOW:
+            addUnique(disallowedColors, RED, 6);
+            addUnique(disallowedColors, GREEN, 6);
+            break;
+          case PURPLE:
+            addUnique(disallowedColors, BLUE, 6);
+            addUnique(disallowedColors, YELLOW, 6);
+            break;
+          case TEAL:
+            addUnique(disallowedColors, PURPLE, 6);
+            addUnique(disallowedColors, GREEN, 6);
+            addUnique(disallowedColors, TEAL, 6);
+            break;
+        }
+      }
+      if(i != 14){
+        switch(ringColors[i + 1]){
+          case RED:
+            addUnique(disallowedColors, YELLOW, 6);
+            addUnique(disallowedColors, GREEN, 6);
+            break;
+          case GREEN:
+            addUnique(disallowedColors, YELLOW, 6);
+            addUnique(disallowedColors, TEAL, 6);
+            break;
+          case BLUE:
+            addUnique(disallowedColors, PURPLE, 6);
+            addUnique(disallowedColors, RED, 6);
+            break;
+          case YELLOW:
+            addUnique(disallowedColors, BLUE, 6);
+            addUnique(disallowedColors, RED, 6);
+            addUnique(disallowedColors, PURPLE, 6);
+            break;
+          case PURPLE:
+            addUnique(disallowedColors, TEAL, 6);
+            break;
+          case TEAL:
+            addUnique(disallowedColors, BLUE, 6);
+            addUnique(disallowedColors, TEAL, 6);
+            break;
+        }
+      }
+      // {RED, GREEN, BLUE, YELLOW, PURPLE, TEAL}
+      int allowedIndices[] = {0, 1, 2, 3, 4, 5};
+      int allowedIndicesLen = 6;
+      for(int j = 0; j < 6 && disallowedColors[j] != 0; j++){
+        int colorIndex;
+        switch(disallowedColors[j]){
+          case RED:
+            colorIndex = 0;
+            break;
+          case GREEN:
+            colorIndex = 1;
+            break;
+          case BLUE:
+            colorIndex = 2;
+            break;
+          case YELLOW:
+            colorIndex = 3;
+            break;
+          case PURPLE:
+            colorIndex = 4;
+            break;
+          case TEAL:
+            colorIndex = 5;
+            break;
+        }
+        if(removeUnique(allowedIndices, allowedIndicesLen, colorIndex)){
+          allowedIndicesLen--;
+        }
+      }
+      ringColors[i] = ((int[]){RED, GREEN, BLUE, YELLOW, PURPLE, TEAL})[allowedIndices[random(allowedIndicesLen)]];
     }
   }
+}
+
+bool addUnique(int list[], int len, int item){ // only adds if not in list, zero is empty space, returns if added
+  for(int i = 0; i < len; i++){
+    if(list[i] == 0){
+      list[i] = item;
+      return true;
+    }else if(list[i] == item){
+      return false;
+    }
+  }
+  return false;
+}
+
+bool removeUnique(int list[], int len, int item){ // returns if successfully removed
+  for(int i = 0; i < len; i++){
+    if(list[i] == item){
+      for(int j = i; j < len - 1; j++){
+        list[j] = list[j + 1];
+      }
+      list[len - 1] = 0;
+      return true;
+    }
+  }
+  return false;
 }
 
 int correctZone;
@@ -745,22 +805,21 @@ void runDistModule(){
 }
 
 unsigned long timeEnteredChord = 0;
-bool chordSelected = false;
+bool ringModuleWon = false;
 
 void runRingDisplay(){
   ring.clear();
   int i = (int)(millis() / (float)RING_TIME) % 15;
   ring.setPixelColor(i + 1, ringColors[i]);
+  // for(int i = 0; i < 15; i++){
+  //   ring.setPixelColor(i + 1, ringColors[i]);
+  // }
   ring.show();
 }
 
 void runRingModule(){
-  if(chordSelected){
-    if(prevChord.equals(correctChord)){
-      lcd.drawString(0, 0, "Good job!");
-    }else{
-      lcd.drawString(0, 0, "You failed!");
-    }
+  if(ringModuleWon){
+    lcd.drawString(0, 0, "Good job!");
   }else{
     String chord = "";
     for(int j = 0; j < NUM_TOUCH_PINS; j++){
@@ -771,8 +830,10 @@ void runRingModule(){
     if(!chord.equals(prevChord)){
       timeEnteredChord = millis();
     }else if(!chord.equals("") && millis() - timeEnteredChord >= CHORD_SELECTION_TIME){
-      chordSelected = true;
-      if(!chord.equals(correctChord)){
+      if(chord.equals(correctChord)){
+        ringModuleWon = true;
+      }else{
+        timeEnteredChord = millis();
         strike();
       }
     }
