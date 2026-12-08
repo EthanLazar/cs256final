@@ -904,7 +904,6 @@ void loop() {
     drawLossScreen();
   }else{
     if(buttonIsPressed(1)) {
-      temp_check = true; //should only happen if the input mode for this module is active
       timeEnteredZone = millis();
       timeEnteredChord = millis();
       timeEnteredServo = millis();
