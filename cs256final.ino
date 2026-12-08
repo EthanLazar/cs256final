@@ -20,7 +20,7 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 #define RING_TIME 250 // time that one color on the ring shows, in ms
 
 #define TOUCH_THRESHOLD 25
-#define NUM_TOUCH_PINS 8
+#define NUM_TOUCH_PINS 7
 #define CHORD_SELECTION_TIME 4000 // time to select chord, in ms
 #define POTENTIOMETER_SELECTION_TIME 5000 // time to hold the correct potentiometer value, in ms
 
@@ -70,7 +70,7 @@ Adafruit_NeoPixel ring = Adafruit_NeoPixel(16, RING_PIN, NEO_GRB + NEO_KHZ800); 
 
 int ringColors[15];
 
-const int touchPins[] = {T0, T3, T4, T5, T6, T7, T8, T9};
+const int touchPins[] = {T3, T4, T5, T6, T7, T8, T9};
 
 String prevChord = "";
 
@@ -220,10 +220,10 @@ void setupRingModule(){
   }
   ringColors[13] = 1;
   ringColors[14] = 1;
-  bool freeNotes[] = {true, true, true, true, true, true, true, true};
+  bool freeNotes[] = {true, true, true, true, true, true, true};
   int correctNotes[3] = {10, 10, 10};
   for(int i = 0; i < 3; i++){
-    int j = getRandomTrueIndex(freeNotes, 8);
+    int j = getRandomTrueIndex(freeNotes, 7);
     freeNotes[j] = false;
     for(int k = 0; k < 3; k++){ // add note to correctNotes in sorted order
       if(j < correctNotes[k]){
@@ -254,7 +254,7 @@ void setupRingModule(){
     }
     switch(j){
       case 0:
-        ringColors[k] = RED;
+        ringColors[k] = PURPLE;
         ringColors[k + 1] = BLUE;
         ringColors[k + 2] = YELLOW;
         break;
@@ -283,15 +283,10 @@ void setupRingModule(){
         ringColors[k + 1] = GREEN;
         ringColors[k + 2] = RED;
         break;
-      case 6:
+      default:
         ringColors[k] = GREEN;
         ringColors[k + 1] = TEAL;
         ringColors[k + 2] = TEAL;
-        break;
-      default:
-        ringColors[k] = BLUE;
-        ringColors[k + 1] = PURPLE;
-        ringColors[k + 2] = PURPLE;
         break;
     }
   }
