@@ -105,6 +105,8 @@ void setup() {
   setupDistanceModule();
 
   setupRingModule();
+
+  setupTempModule();
   // for(int i = 0; i < 15; i++){ // placeholder
   //   switch(i % 3){
   //     case 0:
@@ -495,8 +497,60 @@ bool randomChance(int num, int denom){ // random num/denom chance to succeed
   return random(denom) < num;
 }
 
-//Start of modules, all variables declared here should be needed for all modules
 tempUnit temp_unit = (tempUnit)random(4);
+
+double convertToUnit(double temp_c) {
+  double temp_u;
+  switch (temp_unit)
+  {
+  case tempUnit::Delisle:
+    temp_u = (100-temp_c) * (3.0/2.0);
+    break;
+
+  case tempUnit::Romer:
+    temp_u = temp_c*(21.0/40.0)+7.5;
+    break;
+
+  case tempUnit::Rankine:
+    temp_u = ((9.0/5.0)*temp_c)+491.67;
+    break;
+  
+  case tempUnit::Reaumur:
+    temp_u = temp_c * (4.0/5.0);
+    break;
+  }
+  return temp_u;
+}
+
+double temp;
+double base_temp;
+
+double temp_table[2] = {2, 5};
+
+int temp_unit_indices[4][3] = {
+  {1, 2, 13}, //delisle
+  {3, 8, 11}, //romer
+  {12, 15, 7},//rankine
+  {4, 5, 6}   //reaumur
+};
+
+int temp_unit_colors[4] = {RED, PURPLE, TEAL, BLUE};
+
+double temp_change = 0;
+
+void setupTempModule() {
+  bool appears = false;
+  for(int i = 0; i < 3; i++) {
+    if(ringColors[temp_unit_indices[(int)temp_unit][i]-1] == temp_unit_colors[(int)temp_unit]){
+      appears = true;
+    }
+  }
+
+  temp_change = temp_table[appears];
+  double base_resistance = getTDR();
+  base_temp = getTemperature(base_resistance);
+  temp = base_temp;
+}
 
 unsigned long button_timeouts[] = {0, 0, 0};
 int prevs[] = {0, 0, 0};
@@ -587,8 +641,8 @@ bool temp_module_completed = false;
 
 int temp_timeout = 0;
 int temp_delay = 500;
-int temp_lower_bound = 25;
-int temp_upper_bound = 30;
+double temp_lower_bound = base_temp + temp_change;
+double temp_upper_bound = base_temp + temp_change + 2.0;
 
 #define K 10
 // Return analog voltage in millivolt
@@ -633,13 +687,22 @@ double getTemperature(unsigned long tdr) {
   return interp;
 }
 
-double temp;
-
 void runTempModule(){
   String text = "Temp: ";
+  text += convertToUnit(temp);
+  //text += "°C";
+  lcd.drawString(0, 20, text); //put this wherever it fits into the overall screen
+                                 // the buffer isn't cleared, so this will add it onto the rest of the screen
+  text = "Temp: ";
   text += temp;
   text += "°C";
-  lcd.drawString(0, 20, text); //put this wherever it fits into the overall screen
+  lcd.drawString(0, 40, text); //put this wherever it fits into the overall screen
+                                 // the buffer isn't cleared, so this will add it onto the rest of the screen
+
+  text = "temp: ";
+  text += base_temp;
+  text += "°C";
+  lcd.drawString(0, 0, text); //put this wherever it fits into the overall screen
                                  // the buffer isn't cleared, so this will add it onto the rest of the screen
   
   if(millis() > temp_timeout){
@@ -650,7 +713,7 @@ void runTempModule(){
     
     if(temp_check && !temp_module_completed) {
       if(temp > temp_lower_bound && temp < temp_upper_bound){
-        //lcd.drawString(0, 50, "Module Complete");
+        lcd.drawString(0, 50, "Module Complete");
         //do module completed things here
         temp_module_completed = true;
       }
