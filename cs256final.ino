@@ -580,7 +580,7 @@ double convertToUnit(double temp_c) {
 double temp;
 double base_temp;
 
-double temp_table[2] = {2, 5};
+double temp_table[2] = {2, 4};
 
 int temp_unit_indices[4][3] = {
   {1, 2, 13}, //delisle
@@ -592,6 +592,8 @@ int temp_unit_indices[4][3] = {
 int temp_unit_colors[4] = {RED, PURPLE, TEAL, BLUE};
 
 double temp_change = 0;
+double temp_lower_bound;
+double temp_upper_bound;
 
 void setupTempModule() {
   bool appears = false;
@@ -605,6 +607,8 @@ void setupTempModule() {
   double base_resistance = getTDR();
   base_temp = getTemperature(base_resistance);
   temp = base_temp;
+  temp_lower_bound = base_temp + temp_change;
+  temp_upper_bound = base_temp + temp_change + 1.0;
 }
 
 unsigned long button_timeouts[] = {0, 0, 0};
@@ -696,8 +700,6 @@ bool temp_module_completed = false;
 
 int temp_timeout = 0;
 int temp_delay = 500;
-double temp_lower_bound = base_temp + temp_change;
-double temp_upper_bound = base_temp + temp_change + 2.0;
 
 #define K 10
 // Return analog voltage in millivolt
@@ -747,17 +749,6 @@ void runTempModule(){
   text += convertToUnit(temp);
   //text += "°C";
   lcd.drawString(0, 20, text); //put this wherever it fits into the overall screen
-                                 // the buffer isn't cleared, so this will add it onto the rest of the screen
-  text = "Temp: ";
-  text += temp;
-  text += "°C";
-  lcd.drawString(0, 40, text); //put this wherever it fits into the overall screen
-                                 // the buffer isn't cleared, so this will add it onto the rest of the screen
-
-  text = "temp: ";
-  text += base_temp;
-  text += "°C";
-  lcd.drawString(0, 0, text); //put this wherever it fits into the overall screen
                                  // the buffer isn't cleared, so this will add it onto the rest of the screen
   
   if(millis() > temp_timeout){
