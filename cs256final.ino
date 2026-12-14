@@ -81,7 +81,6 @@ Servo pointer;
 
 void setup() {
   randomSeed(analogRead(A17)); // sample analog pin as random seed
-  initializePhotoresistor();
   pinMode(BUTTON0, INPUT_PULLUP); // set up button0
   pinMode(BUTTON1, INPUT_PULLUP); // set up button1
   pinMode(BUTTON2, INPUT_PULLUP); // set up button2
@@ -173,6 +172,7 @@ void runPhotoModule(unsigned long gameTime) {
   static unsigned long coveredSince = 0;
 
   if(!initialized){
+    initializePhotoresistor();
     requiredSeconds = ((TIME - gameTime) / 1000) % 10;
     initialized = true;
   }
