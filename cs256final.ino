@@ -24,7 +24,7 @@ SSD1306Wire lcd(0x3c, SDA, SCL);
 #define CHORD_SELECTION_TIME 4000 // time to select chord, in ms
 #define POTENTIOMETER_SELECTION_TIME 5000 // time to hold the correct potentiometer value, in ms
 
-#define TIME 300000 // amount of time for timer, in ms
+#define TIME 600000 // amount of time for timer, in ms
 #define TOTAL_STRIKES 3 // how many strikes is a loss
 
 #define TEMP_POWER 2
@@ -65,6 +65,8 @@ enum class module {
   module5,
   module6
 };
+
+int modulesWon = 0;
 
 Adafruit_NeoPixel ring = Adafruit_NeoPixel(16, RING_PIN, NEO_GRB + NEO_KHZ800); // 16 LEDs
 
@@ -203,6 +205,7 @@ void runPhotoModule(unsigned long gameTime) {
     covered = false;
     if(coveredDuration >= minimumDuration && coveredDuration <= targetDuration + 3000UL){
       completed = true;
+      modulesWon++;
       lcd.drawString(0, 20, "module won!");
     }else{
       // strike();
@@ -838,24 +841,26 @@ void runServoModule() {
 
 int prevZone = 0;
 unsigned long timeEnteredZone = 0;
-bool zoneSelected = false;
+bool distModuleWon = false;
 
 bool button0_pressed;
 bool button1_pressed;
 bool button2_pressed;
 
 void runDistModule(){
-  if(zoneSelected){
-    String text = prevZone == correctZone ? "Good job!" : "You failed!";
-    lcd.drawString(0, 0, text);
+  if(distModuleWon){
+    lcd.drawString(0, 0, "Module Complete");
   }else{
     float rawDist = readDistance();
     int zone = getDistZone(rawDist);
     if(zone != prevZone){
       timeEnteredZone = millis();
     }else if(millis() - timeEnteredZone >= ZONE_SELECTION_TIME){
-      zoneSelected = true;
-      if(zone != correctZone){
+      if(zone == correctZone){
+        distModuleWon = true;
+        modulesWon++;
+      }else{
+        timeEnteredZone = millis();
         strike();
       }
     }
@@ -883,7 +888,7 @@ void runRingDisplay(){
 
 void runRingModule(){
   if(ringModuleWon){
-    lcd.drawString(0, 0, "Good job!");
+    lcd.drawString(0, 0, "Module Complete");
   }else{
     String chord = "";
     for(int j = 0; j < NUM_TOUCH_PINS; j++){
@@ -896,6 +901,7 @@ void runRingModule(){
     }else if(!chord.equals("") && millis() - timeEnteredChord >= CHORD_SELECTION_TIME){
       if(chord.equals(correctChord)){
         ringModuleWon = true;
+        modulesWon++;
       }else{
         timeEnteredChord = millis();
         strike();
@@ -971,6 +977,7 @@ void runPotentiometerModule(){
       matching = true;
     }else if(millis() - matchingSince >= POTENTIOMETER_SELECTION_TIME){
       pot_module_completed = true;
+      modulesWon++;
       lcd.drawString(60, 50, "module won!");
       lcd.display();
     }
@@ -1014,71 +1021,79 @@ bool buttonIsPressed(int i){ // handles debounce
 }
 
 void loop() {
-  currs[0] = digitalRead(BUTTON0);
-  currs[1] = digitalRead(BUTTON1);
-  currs[2] = digitalRead(BUTTON2);
-  // Serial.println(getTimer());
-  unsigned long gameTime = getTimer(); // in ms
-  lcd.clear();
-  if(strikes == TOTAL_STRIKES || gameTime >= TIME){
-    drawLossScreen();
+  if(modulesWon == 6){
+    ring.clear();
+    ring.show();
+    lcd.clear();
+    lcd.drawString(0, 0, "YOU WON!");
+    lcd.display();
   }else{
-    if(buttonIsPressed(1)) {
-      timeEnteredZone = millis();
-      timeEnteredChord = millis();
-      timeEnteredServo = millis();
-      activeModule = (module)(((int)activeModule + 1)%6);
-      if(activeModule == module::module5) { //setup for entering module 5
+    currs[0] = digitalRead(BUTTON0);
+    currs[1] = digitalRead(BUTTON1);
+    currs[2] = digitalRead(BUTTON2);
+    // Serial.println(getTimer());
+    unsigned long gameTime = getTimer(); // in ms
+    lcd.clear();
+    if(strikes == TOTAL_STRIKES || gameTime >= TIME){
+      drawLossScreen();
+    }else{
+      if(buttonIsPressed(1)) {
+        timeEnteredZone = millis();
+        timeEnteredChord = millis();
+        timeEnteredServo = millis();
+        activeModule = (module)(((int)activeModule + 1)%6);
+        if(activeModule == module::module5) { //setup for entering module 5
+          drawMaze();
+        }
+      }
+      if(buttonIsPressed(0)){
+        if(activeModule == module::module5 && position < 4){
+          position++;
+        }
+      }
+      if(buttonIsPressed(2)){
+        if(activeModule == module::module5 && position > 1){
+          position--;
+        }
+        if(activeModule == module::module2){
+          temp_check = true;
+        }
+      }
+      if(position != last_position){
+        pointer.write(position * 36);
+      }
+
+      String text = "";
+      text += (int)activeModule + 1;
+      text += "/6";
+      lcd.drawString(100, 0, text);
+
+      drawTimer(gameTime);
+      runRingDisplay();
+
+      if(activeModule == module::module1){
+        runPotentiometerModule();
+      }else if(activeModule == module::module2){
+        runTempModule();
+      }else if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
+        runDistModule();
+      }else if(activeModule == module::module4) {
+        runRingModule();
+      }else if(activeModule == module::module5) {
         drawMaze();
+        runServoModule();
+      } else if(activeModule == module::module6) {
+        runPhotoModule(gameTime);
       }
-    }
-    if(buttonIsPressed(0)){
-      if(activeModule == module::module5 && position < 4){
-        position++;
-      }
-    }
-    if(buttonIsPressed(2)){
-      if(activeModule == module::module5 && position > 1){
-        position--;
-      }
-      if(activeModule == module::module2){
-        temp_check = true;
-      }
-    }
-    if(position != last_position){
-      pointer.write(position * 36);
-    }
 
-    String text = "";
-    text += (int)activeModule + 1;
-    text += "/6";
-    lcd.drawString(100, 0, text);
-
-    drawTimer(gameTime);
-    runRingDisplay();
-
-    if(activeModule == module::module1){
-      runPotentiometerModule();
-    }else if(activeModule == module::module2){
-      runTempModule();
-    }else if(activeModule == module::module3){ //runs if ultrasonic distance sensor module is active
-      runDistModule();
-    }else if(activeModule == module::module4) {
-      runRingModule();
-    }else if(activeModule == module::module5) {
-      drawMaze();
-      runServoModule();
-    } else if(activeModule == module::module6) {
-      runPhotoModule(gameTime);
+      // if(buttonIsPressed(2)){
+      //   strike();
+      // }
     }
-
-    // if(buttonIsPressed(2)){
-    //   strike();
-    // }
+    lcd.display();
+    ring.show();
+    prevs[0] = currs[0];
+    prevs[1] = currs[1];
+    prevs[2] = currs[2];
   }
-  lcd.display();
-  ring.show();
-  prevs[0] = currs[0];
-  prevs[1] = currs[1];
-  prevs[2] = currs[2];
 }
