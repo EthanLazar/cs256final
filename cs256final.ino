@@ -750,6 +750,9 @@ void runTempModule(){
   //text += "°C";
   lcd.drawString(0, 20, text); //put this wherever it fits into the overall screen
                                  // the buffer isn't cleared, so this will add it onto the rest of the screen
+  if(temp_module_completed) {
+    lcd.drawString(0, 40, "Module Complete");
+  }
   
   if(millis() > temp_timeout){
     // display temperature value  
@@ -759,8 +762,9 @@ void runTempModule(){
     
     if(temp_check && !temp_module_completed) {
       if(temp > temp_lower_bound && temp < temp_upper_bound){
-        lcd.drawString(0, 50, "Module Complete");
+        //lcd.drawString(0, 50, "Module Complete");
         //do module completed things here
+        modulesWon++;
         temp_module_completed = true;
       }
       else{
@@ -812,17 +816,23 @@ void drawMaze() {
   lcd.fillRect(x, y, SPRITE_WIDTH, SPRITE_WIDTH);
 }
 
+bool servo_module_complete = false;
+
 void runServoModule() {
-  int percent_done = (int)(100.0f * (millis() - timeEnteredServo) / SERVO_SELECTION_TIME);
-  lcd.drawProgressBar(0, 40, 100, 20, percent_done);
-  lcd.display();
-  if(percent_done >= 100) {
-    timeEnteredServo = millis();
-    tryMove();
-    if(sprite_square == NUM_SQUARES-1){
-      lcd.drawString(60, 50, "module won!");
-      lcd.display();
+  if(!servo_module_complete) {
+    int percent_done = (int)(100.0f * (millis() - timeEnteredServo) / SERVO_SELECTION_TIME);
+    lcd.drawProgressBar(0, 40, 100, 20, percent_done);
+    lcd.display();
+    if(percent_done >= 100) {
+      timeEnteredServo = millis();
+      tryMove();
+      if(sprite_square == NUM_SQUARES-1){
+        modulesWon++;
+      }
     }
+  }
+  else{
+    lcd.drawString(60, 50, "module won!");
   }
 }
 
