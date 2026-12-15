@@ -1021,7 +1021,7 @@ bool buttonIsPressed(int i){ // handles debounce
 }
 
 void loop() {
-  if(modulesWon == 6){
+  if(modulesWon == 5){
     ring.clear();
     ring.show();
     lcd.clear();
@@ -1095,5 +1095,6 @@ void loop() {
     prevs[0] = currs[0];
     prevs[1] = currs[1];
     prevs[2] = currs[2];
+    last_position = position;
   }
 }
