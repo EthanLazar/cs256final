@@ -1023,12 +1023,12 @@ void loop() {
       }
     }
     if(buttonIsPressed(0)){
-      if(position < 4){
+      if(activeModule == module::module5 && position < 4){
         position++;
       }
     }
     if(buttonIsPressed(2)){
-      if(position > 1){
+      if(activeModule == module::module5 && position > 1){
         position--;
       }
       if(activeModule == module::module2){
