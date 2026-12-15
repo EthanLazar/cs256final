@@ -641,8 +641,8 @@ float readDistance() {
 // #define DIST_PARTITIONS
 #define DISTQ1LEN 7
 #define DISTQ2LEN 7
-float distq1[DISTQ1LEN]; // distance queue 1, stores last three raw ditance readings
-float distq2[DISTQ2LEN]; // distance queue 2, stores last three median distance readings
+float distq1[DISTQ1LEN]; // distance queue 1, stores last seven raw ditance readings
+float distq2[DISTQ2LEN]; // distance queue 2, stores last seven median distance readings
 int dqi1 = 0;
 int dqi2 = 0;
 
