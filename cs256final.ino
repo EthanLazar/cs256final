@@ -940,22 +940,22 @@ void runPotentiometerModule(){
   currentPot = (int) analogRead(POT) / 256.0;
   char targetLetter;
   switch(correctPot){
-    case 0: targetLetter = 'a'; break;
-    case 1: targetLetter = 'b'; break;
-    case 2: targetLetter = 'c'; break;
-    case 3: targetLetter = 'd'; break;
-    case 4: targetLetter = 'e'; break;
-    case 5: targetLetter = 'f'; break;
-    case 6: targetLetter = 'g'; break;
-    case 7: targetLetter = 'h'; break;
-    case 8: targetLetter = 'i'; break;
-    case 9: targetLetter = 'j'; break;
-    case 10: targetLetter = 'k'; break;
+    case 10: targetLetter = 'a'; break;
+    case 2: targetLetter = 'b'; break;
+    case 8: targetLetter = 'c'; break;
+    case 15: targetLetter = 'd'; break;
+    case 13: targetLetter = 'e'; break;
+    case 0: targetLetter = 'f'; break;
+    case 7: targetLetter = 'g'; break;
+    case 1: targetLetter = 'h'; break;
+    case 3: targetLetter = 'i'; break;
+    case 12: targetLetter = 'j'; break;
+    case 5: targetLetter = 'k'; break;
     case 11: targetLetter = 'l'; break;
-    case 12: targetLetter = 'm'; break;
-    case 13: targetLetter = 'n'; break;
+    case 4: targetLetter = 'm'; break;
+    case 9: targetLetter = 'n'; break;
     case 14: targetLetter = 'o'; break;
-    case 15: targetLetter = 'p'; break;
+    case 6: targetLetter = 'p'; break;
     default: targetLetter = '?'; break;
   }
   String targetText = "Target: ";
