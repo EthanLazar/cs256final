@@ -1021,7 +1021,7 @@ bool buttonIsPressed(int i){ // handles debounce
 }
 
 void loop() {
-  if(modulesWon == 6){
+  if(modulesWon == 5){
     ring.clear();
     ring.show();
     lcd.clear();
@@ -1060,6 +1060,7 @@ void loop() {
         }
       }
       if(position != last_position){
+        last_position = position;
         pointer.write(position * 36);
       }
 
