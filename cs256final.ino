@@ -1060,6 +1060,7 @@ void loop() {
         }
       }
       if(position != last_position){
+        last_position = position;
         pointer.write(position * 36);
       }
 
@@ -1095,6 +1096,5 @@ void loop() {
     prevs[0] = currs[0];
     prevs[1] = currs[1];
     prevs[2] = currs[2];
-    last_position = position;
   }
 }
